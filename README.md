@@ -8,6 +8,17 @@ I run Qwen3.8-Flash-Next on two memory-modded RTX 2080 Ti cards. This branch sta
 
 ## Measured performance
 
+| Build | GPU power cap (per card) | Decode (tok/s) | Prefill (tok/s) |
+|---|---|---:|---:|
+| Strata 0.1.53 · October control | 150 W each | 56.55 | 1,011.85 |
+| Strata 0.1.42 · November baseline | 150 W each | 66.8 | 1,030.3 |
+| Turing trial · `a8c592f` | 150 W each | **92.7** | **1,525.7** |
+| Turing with the MTP repair · stock power | 250 W / 260 W | **116.0** | **1,908.4** |
+
+On the same three saved November prompts at **150 W per card**, the Turing trial raised median decode by **38.8%** and median prefill by **48.1%** compared with Strata 0.1.42. The builds used different serving settings and output lengths. All rows used 32,768 input tokens and zero prompt-cache reuse. The October control used 512 output tokens and a different prompt set. The stock-power run used the repaired build and a separate fixture with exactly 4,096 output tokens per trial.
+
+### Stock-power trials
+
 | Run | Prefill (tok/s) | Decode (tok/s) | First visible token | Total |
 |---:|---:|---:|---:|---:|
 | 1 | 1,936.8 | 126.0 | 16.97 s | 49.44 s |
