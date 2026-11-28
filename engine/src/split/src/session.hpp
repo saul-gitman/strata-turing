@@ -132,6 +132,9 @@ private:
     using State = std::shared_ptr<Engine::SeqState>;
     using Conv = CachedConv;
     Conv live_;
+    // MTP cell p consumes token p+1, which is outside the held target prefix.
+    // Bind live-prefix reuse to that extra boundary token as well.
+    int mtp_boundary_token_ = -1;
     size_t bytes_held() const;
     void evict(size_t need);
     void park_live_();

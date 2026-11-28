@@ -176,6 +176,20 @@ void Session::read(const std::vector<int>& prompt, GenStats& st, const std::func
             }
         return best;
     };
+    // A matching target history alone is insufficient for MTP: its last
+    // retained cell was conditioned on the token immediately AFTER history.
+    // If that token changed (trimmed EOS/tool/chat boundary), do not reuse
+    // stale draft keys. A cold replay is safe until checkpoint metadata also
+    // records the extra boundary token.
+    const auto& held = e_.history();
+    if (!e_.df2_on() && mtp_boundary_token_ >= 0 && !held.empty() &&
+        held.size() < prompt.size() && std::equal(held.begin(), held.end(), prompt.begin()) &&
+        prompt[held.size()] != mtp_boundary_token_) {
+        std::fprintf(stderr, "sfnx: MTP boundary changed at %zu; replaying prefix\n", held.size());
+        e_.reset();
+        live_ = Conv{};
+    }
+    mtp_boundary_token_ = -1;
     const std::vector<int> hist = e_.history();
     int ck_live = -1;
     const size_t from_live = usable(hist, live_.ckpts, ck_live);
@@ -289,6 +303,7 @@ void Session::read(const std::vector<int>& prompt, GenStats& st, const std::func
     live_.len = body;
     evict(0);
     prompt_ = prompt;
+    if (!e_.df2_on()) mtp_boundary_token_ = prompt.back();
     st.prompt_ms = ms_since(t0);
 }
 
@@ -606,7 +621,17 @@ Finish Session::generate(int max_new, const Sampling& s, const std::function<voi
         st.drafts_accepted += used - 1;
         ctx.insert(ctx.end(), o.begin(), o.begin() + used);
         x = o[used - 1];
-        if (done) break;
+        if (done) {
+            // The committed target rows also need their MTP cells on EOS or
+            // max_new. Skipping this leaves a hole in K/V/QSA that a later
+            // cached continuation can read. No extra token is emitted.
+            if (!df2) {
+                Dist unused;
+                draft_one(used, true, 0, std::vector<int>(o.begin(), o.begin() + used), p, {}, unused, 0);
+                mtp_boundary_token_ = x;
+            }
+            break;
+        }
         // the draft layer reads the kept rows either way (its cells stay current for later turns)
         std::vector<int> pen_seq;   // the penalty window before the next token: the context's last pen_last_n
         if (pen_drafts) pen_seq.assign(ctx.size() > (size_t) s.pen_last_n ? ctx.end() - s.pen_last_n : ctx.begin(), ctx.end());

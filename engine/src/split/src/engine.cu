@@ -1160,6 +1160,23 @@ void Engine::attention(int T, CardBuf& b, const CardW& w, const LayerW& L, uint1
     dense(L.wo, b.xq, b.bo_a, b, T);
 }
 
+// Diagnostic only: locate the FIRST non-finite MTP stage without clamping,
+// retrying bad logits or hiding a failed ring. Runs in the same captured stream.
+static __global__ void k_draft_finite(const float* values, size_t count, int stage, int card,
+                                     const int* ctl, int rows, unsigned* err) {
+    const size_t i = (size_t) blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < count && !isfinite(values[i])) {
+        if (!(atomicOr(err, 2u) & 2u))
+            printf("FNX_DRAFT_NONFINITE card=%d stage=%d pos=%d rows=%d index=%llu value=%g\n",
+                   card, stage, ctl[0], rows, (unsigned long long) i, values[i]);
+    }
+}
+static void draft_finite(const float* values, size_t count, int stage, int card,
+                         const int* ctl, int rows, unsigned* err, cudaStream_t stream) {
+    static const bool enabled = env_int("FNX_DRAFT_DIAG", 0) != 0;
+    if (enabled && count) k_draft_finite<<<(count + 255) / 256, 256, 0, stream>>>(values, count, stage, card, ctl, rows, err);
+}
+
 // the FFN half: the hc read with the attention half's write folded in, the shared expert (in the router's and the
 // routed gate|up's launches on Q4_K layers, else on the second stream beside the router), the routing and the routed
 // experts, the weighted sum across the cards into b.bo_f
@@ -1189,10 +1206,18 @@ void Engine::ffn_half(int T, int call, CardBuf& b, const CardW& w, const LayerW&
         decode_q8(L.sh_down.s, N, ffs, b.sh_hq, b.part + (size_t) P * N, N, T, b.st2);
         ck(cudaEventRecord(b.join, b.st2), "join");
     }
-    const int lyr = (int) (&L - w.L.data());
+    // MTP's LayerW is NOT an element of w.L. Subtracting unrelated pointers
+    // is undefined and can route MTP expert payloads through the target cache.
+    // Equality is defined for unrelated object pointers; only exact main-layer
+    // identity enables target routing/cache bookkeeping.
+    int lyr = -1;
+    for (int i = 0; i < (int) w.L.size(); ++i) {
+        if (&L == &w.L[(size_t) i]) { lyr = i; break; }
+    }
     // experts in RAM: the router's last block plans this window's slots (the prefetch probe scores the picks against
     // the slots as they were, so with it the plan runs after, in moe_cache)
     const bool live = cache_live() && lyr >= 0 && lyr < NL;
+    if (lyr < 0) draft_finite(b.mixed, (size_t) T * N, 4, b.dev, ctl, T, b.ring.err, b.st);
     void* phase_state = nullptr;
 #if FNX_CUDA_PEER && !FNX_HIP && FNX_ARCH == 75
     if (live) phase_state = phase_cache_state_[(size_t) (&w - m_.cards.data())];
@@ -1269,6 +1294,10 @@ void Engine::ffn_half(int T, int call, CardBuf& b, const CardW& w, const LayerW&
 #endif
         moe_down(L.down_e, L.down_e_stride, b.jobs_dn, b.njobs, P, b.gu, b.part, b.st);
     if (!sh_in) ck(cudaStreamWaitEvent(b.st, b.join, 0), "join wait");
+    if (lyr < 0) {
+        draft_finite(b.part, (size_t) (P + T) * N, 5, b.dev, ctl, T, b.ring.err, b.st);
+        draft_finite(b.topw, (size_t) P, 6, b.dev, ctl, T, b.ring.err, b.st);
+    }
     RingMoe m;
     m.part = b.part;
     m.topw = b.topw;
@@ -1631,7 +1660,11 @@ void Engine::mtp_enqueue(int T) {
         add_streams(b.mtp_h2, b.mtp_e2, b.mtp_R, T, b.st);
         decode_hc(b.mtp_R, nullptr, nullptr, L.hc_norm[0], L.hc_down[0], L.hc_up[0], L.hc_inj[0], eps, b.mixed, b.inj_a, b.hcs, b.ring.err, T,
                 b.st, b.xq);
+        draft_finite(b.mtp_src, (size_t) T * D, 0, c, b.mtp_ctl, T, b.ring.err, b.st);
+        draft_finite(b.mtp_R, (size_t) T * D, 1, c, b.mtp_ctl, T, b.ring.err, b.st);
+        draft_finite(b.mixed, (size_t) T * N, 2, c, b.mtp_ctl, T, b.ring.err, b.st);
         attention(T, b, w, L, b.mtp_kc, b.mtp_vc, b.mtp_ctl, b.mtp_qsa_ring, b.mtp_qsa_pooled, 128);
+        draft_finite(b.bo_a, (size_t) T * N, 3, c, b.mtp_ctl, T, b.ring.err, b.st);
         ring_sum(b.ring, b.bo_a, T, (const unsigned*) (b.mtp_ctl + 1), 0, b.st);
     }
     for (int c = 0; c < NCARD; ++c) {
