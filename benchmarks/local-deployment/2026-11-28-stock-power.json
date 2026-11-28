@@ -1,0 +1,198 @@
+{
+  "date_hkt": "2026-11-28",
+  "workload": {
+    "model": "Qwen3.8-Flash-Next IQ3_XXS",
+    "prompt_tokens": 32768,
+    "completion_tokens": 4096,
+    "cached_prompt_tokens": 0,
+    "stream": true,
+    "seed": 42,
+    "temperature": 0.4,
+    "fixture": "Synthetic Python source review with one prompt identifier per trial",
+    "arm": "Standard Strata Turing route"
+  },
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 2080 Ti",
+    "gpu_count": 2,
+    "vram_mib_per_gpu": 22528,
+    "interconnect": "NVLink (NV2)",
+    "driver": "595.99.02",
+    "cuda_toolkit": "13.0",
+    "gpu_power_limit_w": [
+      250,
+      260
+    ],
+    "daily_limits_before_and_after_w": [
+      150,
+      150
+    ],
+    "thermal_guard_active": true,
+    "telemetry_sampling_hz": 1
+  },
+  "measured_build": {
+    "turing_base": "dff57a0c6dbeff4bc20649771d9e0d74a008f780",
+    "repair_patch_sha256": "50c72cd87abf983edeef449c805dad52a9e30defcf80a0fd521e7a309dccf8d6",
+    "binary_sha256": "f0dc6cf7dc61e408006e574ffe351dab4b38cfbe4aa7acc033a3c04253e557f7",
+    "serving_slots": 1,
+    "context_limit": 196608,
+    "mtp_k": 6,
+    "lookup": 15
+  },
+  "orchestration": {
+    "agent": "Pi",
+    "agent_model": "openai-codex/gpt-6.1-sol",
+    "measurement": "Strata streaming HTTP usage and engine timings, client monotonic clock for time to first visible token and total time"
+  },
+  "summary": {
+    "median_decode_tokens_per_second": 116,
+    "median_prefill_tokens_per_second": 1908.4,
+    "median_first_visible_seconds": 17.239
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "prompt_sha256": "76dbcbef810592cac7e439d3a4a80330d3dbc41bfdfc7d7605d83dc9898f52dc",
+      "output_sha256": "483104c3b3bde3c1ef422b6c044ffca8c08bfd180997ee4b3830e7d0893b38cb",
+      "usage": {
+        "prompt_tokens": 32768,
+        "completion_tokens": 4096,
+        "total_tokens": 36864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 32768,
+        "prompt_ms": 16918.9,
+        "prompt_per_token_ms": 0.516,
+        "prompt_per_second": 1936.8,
+        "predicted_n": 4096,
+        "predicted_ms": 32499.9,
+        "predicted_per_token_ms": 7.935,
+        "predicted_per_second": 126,
+        "draft_n": 4401,
+        "draft_n_accepted": 2763
+      },
+      "first_visible_s": 16.972703,
+      "wall_s": 49.436,
+      "finish": "length",
+      "telemetry_by_gpu": {
+        "0": {
+          "samples": 49,
+          "limits_seen": {
+            "250.0": 49
+          },
+          "max_temperature_c": 74,
+          "max_sampled_draw_w": 268.57
+        },
+        "1": {
+          "samples": 49,
+          "limits_seen": {
+            "260.0": 49
+          },
+          "max_temperature_c": 65,
+          "max_sampled_draw_w": 278.82
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "prompt_sha256": "c803a7fc20b03779238ae87528572429e3d9ca76d895e4dc1d9a530ce09881a7",
+      "output_sha256": "7c480869f504e33cd8368aff305e9537d3ce653cf6ee87bed8f0830cbe4ce499",
+      "usage": {
+        "prompt_tokens": 32768,
+        "completion_tokens": 4096,
+        "total_tokens": 36864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 32768,
+        "prompt_ms": 17170.3,
+        "prompt_per_token_ms": 0.524,
+        "prompt_per_second": 1908.4,
+        "predicted_n": 4096,
+        "predicted_ms": 35301,
+        "predicted_per_token_ms": 8.618,
+        "predicted_per_second": 116,
+        "draft_n": 4324,
+        "draft_n_accepted": 2715
+      },
+      "first_visible_s": 17.239078,
+      "wall_s": 52.506,
+      "finish": "length",
+      "telemetry_by_gpu": {
+        "0": {
+          "samples": 52,
+          "limits_seen": {
+            "250.0": 52
+          },
+          "max_temperature_c": 77,
+          "max_sampled_draw_w": 264.1
+        },
+        "1": {
+          "samples": 52,
+          "limits_seen": {
+            "260.0": 52
+          },
+          "max_temperature_c": 70,
+          "max_sampled_draw_w": 286.67
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "prompt_sha256": "a7b62099cd999f7ba4941633aa1dba2ee05c29542c79de91a21475af12d56bb6",
+      "output_sha256": "66a0e74a5fcebd01a1bc5d4f16611ebbe181698846423bc5ba3d9c116c58c904",
+      "usage": {
+        "prompt_tokens": 32768,
+        "completion_tokens": 4096,
+        "total_tokens": 36864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 32768,
+        "prompt_ms": 17224.4,
+        "prompt_per_token_ms": 0.526,
+        "prompt_per_second": 1902.4,
+        "predicted_n": 4096,
+        "predicted_ms": 41196.8,
+        "predicted_per_token_ms": 10.058,
+        "predicted_per_second": 99.4,
+        "draft_n": 4201,
+        "draft_n_accepted": 2253
+      },
+      "first_visible_s": 17.29379,
+      "wall_s": 58.455,
+      "finish": "length",
+      "telemetry_by_gpu": {
+        "0": {
+          "samples": 58,
+          "limits_seen": {
+            "250.0": 58
+          },
+          "max_temperature_c": 75,
+          "max_sampled_draw_w": 267.75
+        },
+        "1": {
+          "samples": 58,
+          "limits_seen": {
+            "260.0": 58
+          },
+          "max_temperature_c": 75,
+          "max_sampled_draw_w": 276.38
+        }
+      }
+    }
+  ],
+  "excluded_attempts": [
+    "Initial attempt ended after the operating policy reapplied the 150 W caps.",
+    "The next attempt stopped during prompt preparation. Prompts were prepared in advance for the measured runs."
+  ]
+}
