@@ -24,6 +24,8 @@ I run Qwen3.8-Flash-Next on two memory-modded RTX 2080 Ti cards. This branch sta
 | Runtime | Ubuntu 26.04 LTS, CUDA 13.0, NVIDIA driver 595.99.02 |
 | Daily power limit | 150 W per GPU |
 
+<img src="docs/media/dual-2080ti-build.jpeg" alt="Open-frame build with two RTX 2080 Ti cards and an NVLink bridge" width="440">
+
 ## What I run
 
 | Route | Runtime |
